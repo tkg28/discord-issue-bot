@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { createIssue, completeIssue, viewIssue } = require("./issueService");
+const { createIssue, completeIssue, reopenIssue, viewIssue, listIssues } = require("./issueService");
 const { buildIssueListEmbed } = require("./embeds");
 
 const {
@@ -17,6 +17,33 @@ client.once(Events.ClientReady, () => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isAutocomplete()) {
+    if (interaction.commandName !== "todo") return;
+
+    const sub = interaction.options.getSubcommand();
+    const focused = interaction.options.getFocused().toLowerCase();
+
+    try {
+      const state = sub === "reopen" ? "closed" : "open";
+      const issues = await listIssues(state);
+      const choices = issues
+        .filter(issue =>
+          issue.title.toLowerCase().includes(focused) ||
+          String(issue.number).includes(focused)
+        )
+        .slice(0, 25)
+        .map(issue => ({
+          name: `#${issue.number} ${issue.title}`.slice(0, 100),
+          value: String(issue.number),
+        }));
+      await interaction.respond(choices);
+    } catch (error) {
+      console.error(error);
+      await interaction.respond([]);
+    }
+    return;
+  }
+
   if (!interaction.isChatInputCommand()) return;
 
   if (interaction.commandName === "todo") {
@@ -60,6 +87,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
       );
     }
 
+    }
+
+    if (sub === "reopen") {
+      const target =
+        interaction.options.getString("target");
+      try {
+        const issue = await reopenIssue(target);
+        const issues = await viewIssue();
+        await interaction.reply({
+          content: `Issue ${issue.number} を再開しました\n${issue.html_url}`,
+          embeds: [buildIssueListEmbed(issues)],
+        });
+      } catch (error) {
+        console.error(error);
+
+        await interaction.reply(
+          "Issue再開に失敗しました"
+        );
+      }
     }
         if (sub === "view") {
 
