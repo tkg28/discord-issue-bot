@@ -11,36 +11,36 @@ async function createIssue(title) {
   return data;
 }
 
-async function viewIssue() {
+async function listIssues(state) {
   const { data } = await octokit.issues.listForRepo({
     owner: process.env.OWNER,
     repo: process.env.REPO,
-    state: "open",
+    state,
     per_page: 100,
   });
 
   return data.sort((a, b) => a.number - b.number);
 }
 
-async function completeIssue(idOrTitle) {
-  let issueNumber;
+async function viewIssue() {
+  return listIssues("open");
+}
 
+async function resolveIssueNumber(idOrTitle, state) {
   if (/^\d+$/.test(idOrTitle)) {
-    issueNumber = Number(idOrTitle);
-  } else {
-    const { data: issues } = await octokit.issues.listForRepo({//リポジトリ内のisuueの一覧を取得
-      owner: process.env.OWNER,
-      repo: process.env.REPO,
-      state: "open", //未完了のissueのみを取得
-      per_page: 100, //1度に100件まで
-    });
-
-    const issue = issues.find(issueItem => issueItem.title === idOrTitle);
-    if (!issue) {
-      throw new Error(`Issue not found: ${idOrTitle}`);
-    }
-    issueNumber = issue.number;
+    return Number(idOrTitle);
   }
+
+  const issues = await listIssues(state);
+  const issue = issues.find(issueItem => issueItem.title === idOrTitle);
+  if (!issue) {
+    throw new Error(`Issue not found: ${idOrTitle}`);
+  }
+  return issue.number;
+}
+
+async function completeIssue(idOrTitle) {
+  const issueNumber = await resolveIssueNumber(idOrTitle, "open");
 
   const { data } = await octokit.issues.update({
     owner: process.env.OWNER,
@@ -52,8 +52,23 @@ async function completeIssue(idOrTitle) {
   return data;
 }
 
+async function reopenIssue(idOrTitle) {
+  const issueNumber = await resolveIssueNumber(idOrTitle, "closed");
+
+  const { data } = await octokit.issues.update({
+    owner: process.env.OWNER,
+    repo: process.env.REPO,
+    issue_number: issueNumber,
+    state: "open",
+  });
+
+  return data;
+}
+
 module.exports = {
   createIssue,
   completeIssue,
+  reopenIssue,
   viewIssue,
+  listIssues,
 };

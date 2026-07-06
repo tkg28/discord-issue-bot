@@ -27,6 +27,19 @@ const commands = [
             .setName("target")
             .setDescription("IssueタイトルまたはIssue番号")
             .setRequired(true)
+            .setAutocomplete(true)
+        )
+    )
+    .addSubcommand(sub =>
+      sub
+        .setName("reopen")
+        .setDescription("完了済みIssueを再開")
+        .addStringOption(option =>
+          option
+            .setName("target")
+            .setDescription("IssueタイトルまたはIssue番号")
+            .setRequired(true)
+            .setAutocomplete(true)
         )
     )
     .addSubcommand(sub =>
