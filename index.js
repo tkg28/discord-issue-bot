@@ -1,6 +1,7 @@
 require("dotenv").config();
 const { createIssue, completeIssue, reopenIssue, viewIssue, listIssues } = require("./issueService");
 const { buildIssueListEmbed } = require("./embeds");
+const { scheduleDailyNotification } = require("./notifier");
 
 const {
   Client,
@@ -14,6 +15,7 @@ const client = new Client({
 
 client.once(Events.ClientReady, () => {
   console.log("Bot起動");
+  scheduleDailyNotification(client);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
