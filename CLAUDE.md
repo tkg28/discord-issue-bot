@@ -24,12 +24,15 @@ Configuration is via a `.env` file (gitignored, not present in repo — must be 
 - `CLIENT_ID` — Discord application ID, used only by `deploy-commands.js`
 - `GITHUB_TOKEN` — GitHub personal access token, used by `github.js` (Octokit auth)
 - `OWNER` / `REPO` — the single GitHub repo (owner/name) that all issue operations target, used by `issueService.js`
+- `NOTIFY_CHANNEL_ID` — (optional) Discord channel ID for the daily TODO list notification; if unset, the scheduler is disabled
+- `NOTIFY_TIME` — (optional) `HH:MM` local server time for the daily notification, defaults to `09:00`; used only when `NOTIFY_CHANNEL_ID` is set
 
 ## Architecture
 
 - [github.js](github.js) — creates and exports a single authenticated Octokit instance.
 - [issueService.js](issueService.js) — all GitHub issue operations (`createIssue`, `completeIssue`, `reopenIssue`, `viewIssue`, `listIssues`). `listIssues(state)` is the shared fetch-and-sort-ascending primitive; `viewIssue` is `listIssues("open")`. `completeIssue`/`reopenIssue` share `resolveIssueNumber(idOrTitle, state)`, which accepts either an issue number (digits-only string) or an exact title match against issues in the given state (`open` for complete, `closed` for reopen).
 - [embeds.js](embeds.js) — builds the Discord Embed used to render the current open-issue list (`buildIssueListEmbed`), including per-issue relative timestamps (Discord `<t:...:R>` markup) and an open-issue count footer. Truncates the description if it would exceed Discord's 4096-char embed limit.
+- [notifier.js](notifier.js) — daily scheduled notification. `scheduleDailyNotification(client)` is called once on `ClientReady`; it computes the delay until the next `NOTIFY_TIME` occurrence with `setTimeout` (no cron dependency), posts the open-issue list embed to `NOTIFY_CHANNEL_ID`, then reschedules itself for the next day. Timer state lives only in the bot process — restarts recompute the next fire time; missed times while the bot was down are not backfilled.
 - [deploy-commands.js](deploy-commands.js) — one-time/on-change script that registers the `/todo` slash command (with subcommands `add`, `complete`, `reopen`, `view`) with Discord's REST API. Run this separately from the bot process whenever the command shape changes. The `complete`/`reopen` `target` option has `setAutocomplete(true)`.
 - [index.js](index.js) — the running bot process. Logs in, listens for `InteractionCreate`. Handles two interaction kinds: autocomplete (`isAutocomplete()`, for the `complete`/`reopen` `target` option — suggests up to 25 matching issues from the relevant state, filtered by title substring or number) and chat input commands (dispatches on `interaction.options.getSubcommand()` for `add`/`complete`/`reopen`/`view`). Replies are in Japanese. `add`, `complete`, and `reopen` also re-fetch and show the current issue list (via `buildIssueListEmbed`) alongside the result, so users always see the current TODO state without a separate `view` call.
 
