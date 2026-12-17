@@ -22,7 +22,18 @@ function buildIssueListEmbed(issues) {
 
   let description = lines.join("\n");
   if (description.length > DESCRIPTION_LIMIT) {
-    description = `${lines.slice(0, MAX_VISIBLE_ISSUES).join("\n")}\n…ほか${issues.length - MAX_VISIBLE_ISSUES}件`;
+    // 題が長いと 20 件でも上限を超えるので、「…ほか○件」の分を空けて入りきる行までにする
+    const reserved = `\n…ほか${issues.length}件`.length;
+    let shown = 0;
+    let length = 0;
+    while (
+      shown < MAX_VISIBLE_ISSUES &&
+      length + lines[shown].length + 1 + reserved <= DESCRIPTION_LIMIT
+    ) {
+      length += lines[shown].length + 1;
+      shown++;
+    }
+    description = `${lines.slice(0, shown).join("\n")}\n…ほか${issues.length - shown}件`;
   }
 
   embed.setDescription(description);

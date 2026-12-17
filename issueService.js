@@ -19,7 +19,10 @@ async function listIssues(state) {
     per_page: 100,
   });
 
-  return data.sort((a, b) => a.number - b.number);
+  // GitHub の API は Pull Request も Issue として返すので、TODO の一覧からは除く
+  return data
+    .filter(issue => !issue.pull_request)
+    .sort((a, b) => a.number - b.number);
 }
 
 async function viewIssue() {
