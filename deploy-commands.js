@@ -1,5 +1,5 @@
 //コマンドを実際に登録するファイル
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const { REST, Routes, SlashCommandBuilder } = require("discord.js");
 
