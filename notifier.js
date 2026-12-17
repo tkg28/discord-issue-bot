@@ -3,8 +3,7 @@ const { viewIssue } = require("./issueService");
 const { buildIssueListEmbed } = require("./embeds");
 
 // 次に hour:minute になるまでのミリ秒を計算する（すでに過ぎていれば翌日）
-function msUntilNext(hour, minute) {
-  const now = new Date();
+function msUntilNext(hour, minute, now = new Date()) {
   const next = new Date(
     now.getFullYear(),
     now.getMonth(),
@@ -64,4 +63,4 @@ function scheduleDailyNotification(client) {
   scheduleNext();
 }
 
-module.exports = { scheduleDailyNotification };
+module.exports = { scheduleDailyNotification, msUntilNext };

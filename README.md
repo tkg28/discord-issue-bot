@@ -43,6 +43,14 @@ Discord のスラッシュコマンドで、GitHub の1つのリポジトリの 
    node index.js
    ```
 
+## テスト
+
+```bash
+npm test
+```
+
+Discord と GitHub につながずに試せる所（次の通知までの時間の計算、一覧のカード、Issue の番号と題の見分け方）を、Node.js の `node --test` で確かめます。GitHub は `test/issueService.test.js` の中の模擬の Octokit に置き換えています。
+
 ## ファイル
 
 | ファイル | 役割 |
@@ -53,6 +61,7 @@ Discord のスラッシュコマンドで、GitHub の1つのリポジトリの 
 | `github.js` | GitHub のトークンを持たせた Octokit を作る |
 | `embeds.js` | 未完了の一覧のカード（Embed）を作る |
 | `notifier.js` | 毎日の定期通知 |
+| `test/` | 外につながずに試せる関数のテスト |
 
 ## 知っておくこと
 
