@@ -18,6 +18,11 @@ client.once(Events.ClientReady, () => {
   scheduleDailyNotification(client);
 });
 
+// 返事の期限切れなどでコマンドの処理が例外を出しても、Bot 全体を止めずにログに出して続ける
+client.on(Events.Error, (error) => {
+  console.error(error);
+});
+
 client.on(Events.InteractionCreate, async (interaction) => {
   if (interaction.isAutocomplete()) {
     if (interaction.commandName !== "todo") return;
